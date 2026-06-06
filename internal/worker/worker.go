@@ -57,7 +57,6 @@ func (w *Worker) Run(ctx context.Context) {
 		fmt.Printf("[%s] executing: %s\n", w.id, task.Payload)
 		time.Sleep(3 * time.Second)
 
-		// Stop lease renew goroutine
 		cancelTask()
 		if err := lease.Release(ctx, w.redis, task.ID); err != nil {
 			log.Printf("[%s] failed to release lease for task %s: %v", w.id, task.ID, err)
@@ -65,7 +64,11 @@ func (w *Worker) Run(ctx context.Context) {
 
 		if err := queue.MarkComplete(ctx, w.redis, *task); err != nil {
 			log.Printf("[%s] failed to mark task %s complete: %v", w.id, task.ID, err)
+			_ = w.redis.IncrStat(ctx, "tasks_failed")
 			continue
+		}
+		if err := w.redis.IncrStat(ctx, "tasks_processed"); err != nil {
+			log.Printf("[%s] failed to write stat: %v", w.id, err)
 		}
 
 		log.Printf("[%s] completed task %s", w.id, task.ID)

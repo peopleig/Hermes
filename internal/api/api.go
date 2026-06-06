@@ -3,9 +3,11 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"log"
 	"net/http"
 	"time"
 
+	"github.com/peopleig/hermes/internal/metrics"
 	"github.com/peopleig/hermes/internal/models"
 	"github.com/peopleig/hermes/internal/queue"
 	"github.com/peopleig/hermes/internal/redisclient"
@@ -57,7 +59,8 @@ func (h *Handler) HandlePostTask(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed to enqueue task", http.StatusInternalServerError)
 		return
 	}
-
+	metrics.TasksReceived.Inc()
+	log.Printf("[producer] enqueued task %s: %q", task.ID, task.Payload)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(taskResponse{

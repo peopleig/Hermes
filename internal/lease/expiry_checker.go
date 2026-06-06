@@ -6,6 +6,7 @@ import (
 	"log"
 	"time"
 
+	"github.com/peopleig/hermes/internal/metrics"
 	"github.com/peopleig/hermes/internal/models"
 	"github.com/peopleig/hermes/internal/queue"
 	"github.com/peopleig/hermes/internal/redisclient"
@@ -52,10 +53,11 @@ func checkExpired(ctx context.Context, c *redisclient.Client) {
 		if alive {
 			continue
 		}
-
 		log.Printf("[expiry-checker] lease expired for task %s, requeuing", task.ID)
 		if err := queue.RequeueStale(ctx, c, task); err != nil {
 			log.Printf("[expiry-checker] failed to requeue task %s: %v", task.ID, err)
+		} else {
+			metrics.TasksRequeued.Inc()
 		}
 	}
 }
