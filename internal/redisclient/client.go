@@ -29,3 +29,11 @@ func (c *Client) Close() error {
 func (c *Client) RDB() *redis.Client {
 	return c.rdb
 }
+
+func (c *Client) IncrStat(ctx context.Context, field string) error {
+	return c.rdb.HIncrBy(ctx, "worker_stats", field, 1).Err()
+}
+
+func (c *Client) GetStats(ctx context.Context) (map[string]string, error) {
+	return c.rdb.HGetAll(ctx, "worker_stats").Result()
+}
