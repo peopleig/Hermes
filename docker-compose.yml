@@ -1,0 +1,47 @@
+services:
+  redis:
+    image: redis:latest
+    ports:
+      - "6379:6379"
+
+  hermes-producer:
+    build: .
+    command: ["/app/producer"]
+    ports:
+      - "8080:8080"
+    environment:
+      - REDIS_ADDR=redis:6379
+    depends_on:
+      - redis
+
+  hermes-worker-1:
+    build: .
+    command: ["/app/worker"]
+    environment:
+      - REDIS_ADDR=redis:6379
+    depends_on:
+      - redis
+
+  hermes-worker-2:
+    build: .
+    command: ["/app/worker"]
+    environment:
+      - REDIS_ADDR=redis:6379
+    depends_on:
+      - redis
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml
+    depends_on:
+      - hermes-producer
+
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus

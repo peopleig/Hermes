@@ -20,7 +20,11 @@ import (
 )
 
 func main() {
-	client, err := redisclient.New("localhost:6379")
+	redisAddr := os.Getenv("REDIS_ADDR")
+	if redisAddr == "" {
+		redisAddr = "localhost:6379"
+	}
+	client, err := redisclient.New(redisAddr)
 	if err != nil {
 		log.Fatalf("could not connect to redis: %v", err)
 	}
